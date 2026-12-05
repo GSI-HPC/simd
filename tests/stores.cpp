@@ -31,6 +31,24 @@ template <typename V>
       }
     };
 
+    ADD_TEST(partial_store_every_size) {
+      std::tuple {test_iota<V, 1, 0>},
+      [](auto& t, const V v) {
+	for (int n = 0; n <= V::size; ++n)
+	  {
+	    std::array<T, V::size> mem = {};
+	    std::size_t sz = n;
+	    if !consteval
+	      {
+		sz = make_value_unknown(sz);
+	      }
+	    simd::partial_store(v, mem.begin(), sz);
+	    for (int i = 0; i < V::size; ++i)
+	      t.verify_equal(mem[i], i < n ? T(i + 1) : T())("n =", n, "i =", i);
+	  }
+      }
+    };
+
     using Other = std::conditional_t<complex_like<T>,
 				     std::conditional_t<sizeof(T) == sizeof(std::complex<float>),
 							std::complex<double>, std::complex<float>>,
