@@ -175,13 +175,13 @@ namespace simd
     constexpr bitset<_Np>
     __unwrap_pairs_to_bitset(const __trivial_pair<_T0, _T1>& __p)
     {
-      constexpr size_t _N0 = __bit_floor(_Np);
+      constexpr size_t _N0 = __bit_floor(_Np - 1);
       constexpr size_t _N1 = _Np - _N0;
       static_assert(_N0 % 64 == 0);
       struct _Tmp
       {
-	bitset<__bit_floor(_Np)> _M_lo;
-	bitset<_Np - __bit_floor(_Np)> _M_hi;
+	bitset<_N0> _M_lo;
+	bitset<_N1> _M_hi;
       };
       _Tmp __tmp = {__unwrap_pairs_to_bitset<_N0>(__p._M_first),
 		    __unwrap_pairs_to_bitset<_N1>(__p._M_second)};
@@ -661,7 +661,13 @@ namespace simd
 	[[__gnu__::__always_inline__]]
 	constexpr explicit
 	basic_mask(_Tp __val) noexcept
-	: _M_data(__duplicate_each_bit<_S_size>(__val))
+	: basic_mask([&] [[__gnu__::__always_inline__]] {
+	    // bitset drops the bits beyond _S_size and zero-extends if _Tp has fewer bits
+	    bitset<_S_size> __b(static_cast<unsigned long long>(__val));
+	    if constexpr (_S_size > 64 && sizeof(_Tp) > sizeof(0ull))
+	      __b |= bitset<_S_size>(static_cast<unsigned long long>(__val >> 64)) << 64;
+	    return __b;
+	  }())
 	{}
 
       // [simd.mask.subscr] ---------------------------------------------------
